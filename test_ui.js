@@ -171,6 +171,94 @@ const TESTS = {
     ed.goto(1, 0);
     ok('clean again', await until(() => !trouble, 3000));
   },
+  async battle() {
+    S.quests = {};
+    M = mind();
+    M.placed = 1;
+    await list();
+    await startQuest('battle');
+    const Q = QUESTS.battle.steps,
+      on = n => until(() => S.quests.battle.i === n, 4000),
+      say = async (...a) => {
+        // answers the questions of the program, one by one
+        for (const x of a) {
+          const n = (run && run.out.length) || 0;
+          if (!(await until(() => run && $('.con form') && /\? $/.test(run.out) && run.out.length >= n, 4000))) return;
+          const i = $('.con input');
+          i.value = x;
+          i.form.requestSubmit();
+          await Z(60);
+        }
+      },
+      play_ = async (code, ...a) => {
+        put_(code);
+        const r = go();
+        await say(...a);
+        await Promise.race([r, Z(5000)]);
+        if (run) stop();
+      };
+    ok('starts with the hero', has_('Your hero needs a name'));
+    await play_('hero = "Aran"\nprint(hero)');
+    ok('half a step is not enough', S.quests.battle.i === 0 && has_('not there yet'), $('#cards').textContent);
+    const A = Q.map(s => s[4]);
+    await play_(A[0]);
+    ok('1 hero', await on(1), $('.con').textContent);
+    await play_(A[0] + '\n' + A[1]);
+    ok('2 dice', await on(2), $('.con').textContent);
+    const top = 'import random\n' + A[0] + '\n';
+    await play_(top + A[2]);
+    ok('3 loop', await on(3), $('.con').textContent);
+    const turn = A[3].replace(/\n/g, '\n    ');
+    await play_(`${top}monster = 15\nwhile monster > 0:\n    ${turn}\n    print(monster, health)`, ...Array(15).fill('a'));
+    ok('4 choice', await on(4), $('.con').textContent);
+    const dice = A[4],
+      turn2 = turn.replace('random.randint(1, 6)', 'dice()');
+    await play_(`${top}${dice}\nmonster = 15\nwhile monster > 0:\n    ${turn2}`, ...Array(15).fill('a'));
+    ok('5 function', await on(5), $('.con').textContent);
+    const back = A[5].replace(/\n/g, '\n    ');
+    await play_(`${top}${dice}\nmonster = 5\nwhile monster > 0:\n    ${turn2}\n    ${back}`, ...Array(9).fill('a'));
+    ok('6 it hits back', await on(6), $('.con').textContent);
+    await play_(`${top}${dice}\n${A[6]}\nprint("A", name, "with", monster)`);
+    ok('7 dictionary', await on(7), $('.con').textContent);
+    await play_(`${top}${A[7]}`);
+    ok('8 bag', await on(8), $('.con').textContent);
+    await play_(`${top}${A[8]}\nprint(potions)`, 'cat');
+    ok('9 no crash', await on(9), $('.con').textContent);
+    await play_(`${top}${dice}\n${A[9]}\nm = Monster("Slime", 8)\nm.hit()\nprint(m.name, m.health)`);
+    ok('10 class: finished', (await on(10)) && (await until(() => has_('You built all of it'))), $('#cards').textContent);
+    ok('the answers are all good', !Object.keys(M.traps).some(x => M.traps[x].hits.length), M.traps);
+    ok('every shape has gaps', Q.every(s => /__/.test(s[3])));
+  },
+  async website2() {
+    S.quests = {};
+    M = mind();
+    M.placed = 1;
+    for (const f of files) if (/^my-page/.test(f.name)) await api('/trash', { name: f.name });
+    await list();
+    await startQuest('page');
+    const A = QUESTS.page.steps.map(s => s[4]),
+      on = n => until(() => S.quests.page.i >= n && !page.b, 20000),
+      css = [A[3], A[4], A[5], A[7], A[8]].join('\n').replace(/<\/?style>\n?/g, '');
+    put_(`${A[0]}\n${A[1]}\n${A[2]}\n${A[6]}\n<style>\n${css}\n</style>\n`);
+    ok('the answers of steps 1 to 9 work together', await on(9), [S.quests.page.i, ed.v, trouble]);
+    const js = n => `<script>\nlet score = 0;\n${A[10]}\n${A[11]}\n${n}\n</` + 'script>',
+      base = ed.v;
+    put_(base + js(''));
+    ok('steps 10 to 12', await on(12), [S.quests.page.i, trouble]);
+    const tpl = A[11].replace('button.textContent = score;', A[12]);
+    const all = x => base + `<script>\nlet score = 0;\n${A[10]}\n${x}\n</` + 'script>';
+    put_(all(tpl));
+    ok('step 13', await on(13), [S.quests.page.i, trouble]);
+    const win = tpl.replace('\n});', '\n  ' + A[13].replace(/\n/g, '\n  ') + '\n});');
+    put_(all(win));
+    ok('step 14', await on(14), [S.quests.page.i, trouble, ed.v]);
+    put_(all(win + '\n' + A[14]));
+    ok('step 15: finished', (await on(15)) && (await until(() => has_('You built all of it'))), [S.quests.page.i, trouble]);
+    await until(() => !page.b, 4000);
+    for (let i = 0; i < 12; i++) await inPage({ do: 'click', at: '#go' });
+    ok('the game works', (await inPage({ do: 'look', at: 'h1' })) === 'Unstoppable!', await inPage({ do: 'look', at: 'h1' }));
+    ok('no mistakes were seen', !trouble, trouble);
+  },
   async python() {
     M = mind();
     for (let i = 0; i < 4; i++) learn(M, 'py.if', true, 'write', now() - i);
