@@ -241,7 +241,7 @@ function lineByLine(part) {
     const z = ed.zone(ed.v.slice(0, at + i + /^\s*/.exec(l)[0].length)),
       w = inWords(z, l.trim());
     i += l.length;
-    return w ? `<p>${L.length > 1 ? `<code class="in">${esc(short(l, 30))}</code> ` : ''}${esc(cap(w))}.</p>` : '';
+    return w ? `<p>${L.length > 1 ? `<code class="in">${esc(short(l, 30))}</code> ` : ''}${esc(w)}.</p>` : '';
   });
   return say.join('');
 }

@@ -209,11 +209,25 @@ function hello() {
   ed.t.disabled = true;
   dropAll();
   stageOff();
-  const k = !M.placed;
-  $('#hello').innerHTML =
-    homeSky() +
-    `<div class="hi"><div class="big">${critter('glad', 'happy')}</div><h1>${S.greeted ? 'What shall we make?' : 'Hi! I am Aran-1.'}</h1><p>${S.greeted ? 'Pick one, or open a file on the left.' : 'You write the code. I walk along, say what each line does, and teach you the next thing right when you need it. I also remember what you find hard.'}</p><div class="pick">
-<button data-k="html" data-go="page"><b>My first website</b><span>HTML, CSS and JavaScript from zero. ${doneOf('page')}</span></button><button data-k="py" data-go="battle"><b>Monster battle</b><span>A fighting game in Python, a level up for you. ${doneOf('battle')}</span></button><button data-k="js" data-go="new"><b>An empty file</b><span>You know what you want.</span></button><button data-k="css" data-go="${k ? 'place' : 'five'}"><b>${k ? 'Find my level' : 'Five good minutes'}</b><span>${k ? 'A few short questions, so that I skip what you already know.' : 'Practice, chosen for you.'}</span></button></div></div>`;
+  const k = !M.placed,
+    tile = (q, c, name, text) => `<button data-k="${c}" data-go="${q}"><b>${name}</b><span>${text}</span></button>`,
+    project = (id, c) => tile(id, c, QUESTS[id].name, doneOf(id) || QUESTS[id].about);
+  $('#hello').innerHTML = `${homeSky()}<div class="hi">
+    <div class="top"><div class="big">${critter('glad', 'happy')}</div><div>
+      <h1>${S.greeted ? 'What shall we make?' : 'Hi! I am Aran-1.'}</h1>
+      <p>${S.greeted ? 'Everything here is built by you, one small step at a time.' : 'You write the code. I walk along, say what each line does, and teach you the next thing right when you need it. I also remember what you find hard.'}</p>
+      <div class="row"><button class="key" data-go="${k ? 'place' : 'five'}">${k ? 'Find my level' : 'Five good minutes'}</button><span class="muted">${k ? 'A few questions, so that I skip what you know.' : 'Practice, chosen for you.'}</span></div>
+    </div></div>
+    <div class="pick">${project('page', 'html')}${project('battle', 'py')}${project('cards', 'css')}${project('catch', 'js')}${project('secret', 'py')}${tile('new', 'txt', 'An empty file', 'You know what you want.')}</div>
+    <form class="dream"><input class="field" placeholder="Or tell me what you want to build, anything at all" maxlength="160" aria-label="What do you want to build?"><button class="key small" data-make="html">As a web page</button><button class="key small ghosty" data-make="py" type="button">In Python</button></form>
+    <p class="muted made"></p></div>`;
+  $('.dream').onsubmit = e => e.preventDefault();
+  $$('.dream [data-make]').forEach(b => {
+    b.onclick = () => {
+      const w = $('.dream input').value.trim();
+      w ? make(w, b.dataset.make) : $('.dream input').focus();
+    };
+  });
   S.greeted = 1;
   tabs();
   keep();

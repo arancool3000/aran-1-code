@@ -34,6 +34,7 @@ async function startQuest(id) {
 }
 const starOf = (q, i) => {
   const id = q.steps[i][0];
+  if (id.includes('.')) return id;
   if (q.lang === 'py') return 'py.' + id;
   const L =
     i < 3 || id === 'button' ? 'html' : ['let', 'find', 'click', 'tpl', 'jif', 'timer'].includes(id) ? 'js' : 'css';
@@ -263,8 +264,7 @@ function shortName(wish) {
 let planner = null;
 async function make(wish, lang) {
   const note = t => {
-    const b = $('#made');
-    if (b) b.textContent = t;
+    $$('.made').forEach(b => (b.textContent = t));
   };
   if (planner) return note('One plan at a time. The last one is still growing.');
   note('Aran-1 is thinking. Your first step comes in about half a minute.');

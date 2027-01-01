@@ -276,6 +276,119 @@ const TESTS = {
     );
     ok('no mistakes were seen', !trouble, trouble);
   },
+  /** Three more projects: each state must finish exactly one step, and nothing may be called a mistake */
+  async projects() {
+    const play_ = async (id, states, say) => {
+      S.quests = {};
+      M = mind();
+      M.placed = 1;
+      for (const f of files)
+        if (f.name.startsWith(QUESTS[id].file.split('.')[0])) await api('/trash', { name: f.name });
+      await list();
+      await startQuest(id);
+      for (let i = 0; i < states.length; i++) {
+        put_(states[i]);
+        if (QUESTS[id].lang === 'py') {
+          const r = go();
+          if (await until(() => run && $('.con form') && /\? $/.test(run.out), 3000)) {
+            const x = $('.con input');
+            x.value = say;
+            x.form.requestSubmit();
+          }
+          await r;
+        }
+        const fine = await until(() => S.quests[id].i > i && !page.b, 9000);
+        if (
+          !ok(`${id} ${i + 1}: ${QUESTS[id].steps[i][1].slice(0, 46)}`, fine && S.quests[id].i === i + 1 && !trouble, [
+            S.quests[id].i,
+            trouble,
+            ed.v,
+          ])
+        )
+          return;
+      }
+      ok(id + ' is finished', await until(() => has_('You built all of it')), $('#cards').textContent);
+      ok(
+        id + ': every step has an idea and gaps',
+        QUESTS[id].steps.every((s, i) => star_[starOf(QUESTS[id], i)] && /__/.test(s[3])),
+        QUESTS[id].steps.filter((s, i) => !star_[starOf(QUESTS[id], i)] || !/__/.test(s[3])).map(s => s[1]),
+      );
+    };
+    const A = id => QUESTS[id].steps.map(s => s[4]),
+      bare = s => s.replace(/<\/?(style|script)>\n?/g, '');
+    {
+      const a = A('cards'),
+        page_ = (html, ...css) => html + (css.length ? '\n<style>\n' + css.map(bare).join('\n') + '\n</style>' : ''),
+        one = a[1],
+        row = a[7];
+      await play_('cards', [
+        a[0],
+        a[1],
+        page_(one, a[2]),
+        page_(one, a[2], a[3]),
+        page_(one, a[3], a[4]),
+        page_(one, a[3], a[5]),
+        page_(one + '\n' + a[6], a[3], a[5]),
+        page_(row, a[3], a[5]),
+        page_(row, a[3], a[5], a[8]),
+        page_(row, a[3], a[5], a[8], a[9]),
+        page_(row, a[3], a[10], a[8], a[9]),
+        page_(row, a[3], a[10], a[11], a[9]),
+      ]);
+    }
+    {
+      const a = A('catch'),
+        css = a[1],
+        js = (...x) => '\n<script>\n' + x.map(bare).join('\n') + '\n</' + 'script>',
+        count = a[6].replace('score.textContent = points;', a[7]),
+        clock = a[9].replace('document.title = time;', 'document.title = time;\n' + a[10]);
+      await play_('catch', [
+        a[0],
+        a[0] + '\n' + css,
+        a[0] + '\n' + css + js(a[2]),
+        a[0] + '\n' + css + js(a[2], a[3]),
+        a[0] + '\n' + css + js(a[2], a[3], a[4]),
+        a[5] + '\n' + a[0] + '\n' + css + js(a[2], a[3], a[4]),
+        a[5] + '\n' + a[0] + '\n' + css + js(a[2], a[3], a[4], a[6]),
+        a[5] + '\n' + a[0] + '\n' + css + js(a[2], a[3], a[4], count),
+        a[5] + '\n' + a[0] + '\n' + css + js(a[2], a[3], a[4], count, a[8]),
+        a[5] + '\n' + a[0] + '\n' + css + js(a[2], a[3], a[4], count, a[8], a[9]),
+        a[5] + '\n' + a[0] + '\n' + css + js(a[2], a[3], a[4], count, a[8], clock),
+        a[5] + '\n' + a[0] + '\n' + css + js(a[2], a[11], a[4], count, a[8], clock),
+      ]);
+      await inPage({ do: 'click', at: '#star' });
+      await inPage({ do: 'click', at: '#star' });
+      ok(
+        'catching counts',
+        (await inPage({ do: 'look', at: '#score' })) === '2 stars caught',
+        await inPage({ do: 'look', at: '#score' }),
+      );
+      ok('and the star moves', /px$/.test(await inPage({ do: 'look', at: '#star', css: 'left' })));
+    }
+    {
+      const a = A('secret'),
+        ask = 'text = input("Message? ")\n',
+        tool = a[5].split('\n\n')[0],
+        better = tool.replace('        secret += chr(ord(letter) + by)', a[7]);
+      await play_(
+        'secret',
+        [
+          a[0],
+          ask + a[1],
+          ask + a[2],
+          ask + a[3],
+          ask + a[4],
+          a[5],
+          tool + '\n\n' + ask + a[6],
+          better + '\n\n' + ask + a[6],
+          better + '\n\n' + ask + a[6] + '\n' + a[8],
+          better + '\n\n' + ask + a[6] + '\n' + a[9],
+        ],
+        'hi you',
+      );
+      ok('the spy finds it', $('.con').textContent.includes('3 hi you'), $('.con').textContent);
+    }
+  },
   async python() {
     M = mind();
     for (let i = 0; i < 4; i++) learn(M, 'py.if', true, 'write', now() - i);
@@ -352,6 +465,19 @@ const TESTS = {
     await go();
     await until(() => HAPPENED && HAPPENED.L[2], 4000);
     ok('inside functions too', valuesOf(2) === 'b was 8' && valuesOf(4) === 'x was 8', [valuesOf(2), valuesOf(4)]);
+    put_('bag = []\nbag = bag.append(1)\n');
+    ed.goto(2, 0);
+    ok(
+      'a famous trap is seen while you type',
+      (await until(() => has_('turns bag into None'), 5000)) && $('.lens').textContent.includes('careful'),
+      [$('#cards').textContent, $('.lens').textContent],
+    );
+    put_('bag = []\nbag.append(1)\n');
+    ok(
+      'and it is gone when you repair it',
+      (await until(() => !has_('turns bag into None'), 5000)) && M.stars['py.append'].p > 0.3,
+      M.stars['py.append'],
+    );
     put_('import os\nx = 1\nprint(x)');
     await go();
     await Z(300);

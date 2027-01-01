@@ -92,7 +92,7 @@ function homeSky() {
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 170; i++)
     g += `<circle cx="${(rnd() * W).toFixed(0)}" cy="${(rnd() * H).toFixed(0)}" r="${(0.5 + rnd() * 1.2).toFixed(1)}" fill="var(--soft)" opacity="${(0.15 + rnd() * 0.45).toFixed(2)}"/>`;
-  const Z = { py: [900, 60, 490, 520], html: [50, 50, 250, 230], css: [60, 540, 250, 240], js: [1080, 560, 260, 230] };
+  const Z = { py: [1020, 30, 360, 290], html: [45, 60, 190, 180], css: [45, 570, 125, 165], js: [1250, 540, 120, 190] };
   for (const l in Z) {
     const [x, y, w, h] = Z[l],
       P = spots(l).map(p => [x + p[0] * w, y + p[1] * h]),

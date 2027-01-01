@@ -368,6 +368,15 @@ const QUESTS = {
 const TIPS = {
   py: [
     [
+      /^[ \t]*(\w+)\s*=\s*\1\.(append|sort|remove|reverse|insert|clear)\(/m,
+      m => [
+        'append',
+        `\`${m[2]}\` changes ${m[1]} itself and gives nothing back. This line turns ${m[1]} into None!`,
+        `${m[1]}.${m[2]}(...)`,
+        'Just call it, without `=`.',
+      ],
+    ],
+    [
       /for\s+(\w+)\s+in\s+range\s*\(\s*len\s*\(\s*(\w+)\s*\)\s*\)/,
       m => [
         'enumerate',
@@ -771,6 +780,10 @@ const LINE = {
     [/^return (.+)/, m => `hands back ${short(m[1])} and leaves`],
     [/^return/, () => 'leaves the function'],
     [/^class (\w+)/, m => `a plan for making a ${m[1]}`],
+    [
+      /^(\w+) *= *\1\.(append|sort|remove|reverse|insert|clear)\(/,
+      m => `careful: ${m[2]} gives nothing back, so ${m[1]} becomes None`,
+    ],
     [/^break/, () => 'jumps out of the loop'],
     [/^continue/, () => 'skips to the next round'],
     [/^try/, () => 'tries the lines below'],

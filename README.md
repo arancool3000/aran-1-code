@@ -20,7 +20,7 @@ You write the code. A little character walks along from line to line, says what 
 
 ![A first website, one small step at a time](docs/website.png)
 
-**Real projects in small steps.** Build a website with a game on it, or a monster battle in Python. Or say what you want to build, and the AI cuts it into steps that *you* write. Each step notices by itself when it is done.
+**Real projects in small steps.** Build a website with a game on it, planet cards, a star to catch, a monster battle or secret messages in Python. Or say what you want to build, and the AI cuts it into steps that *you* write. Each step notices by itself when it is done.
 
 **It learns what you find hard.** One quick slip in something you know is a one-off, and is not held against you. What keeps coming back is a weak spot: you get exercises for exactly that, after ten minutes, a day and four days, until it is gone. You can always say "that was only a slip".
 
@@ -79,7 +79,7 @@ No frameworks, and nothing to download.
 | `server.py` | the engine: files, running programs, the time machine, the AI |
 | `film.py` | slow motion |
 | `mind.js` | what the app believes you know, and what comes next |
-| `lessons.js`, `traps.js`, `learn.js` | the lessons, the mistakes it knows, the projects |
+| `lessons.js`, `traps.js`, `learn.js`, `more-projects.js` | the lessons, the mistakes it knows, the projects |
 | `editor.js`, `words.js` | the editor and its word list |
 | `facts.js`, `patch.js` | checked facts for the AI, and putting its code into the right lines |
 | `stage.js`, `run.js` | the live page, the console, slow motion on screen |

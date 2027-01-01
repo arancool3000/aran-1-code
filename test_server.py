@@ -153,8 +153,8 @@ try:
         ok('and only there', e.code == 404)
     ok('a page cannot use the engine', q('/files', Origin=u.split('/view')[0])[0] == 403 and q('/files', Host=u.split('/')[2])[0] == 403)
     r = q('/ai', {'kind':'ask', 'text':'why?'})[1]
-    ok('the AI answers', 'quick ' in r and 'why?' in r and '"done"' in r, r)
-    ok('hard things go deep', 'deep ' in q('/ai', {'kind':'plan', 'text':'x'})[1])
+    ok('the AI answers', 'deep ' in r and 'why?' in r and '"done"' in r, r)
+    ok('small checks go to the quick one', 'quick ' in q('/ai', {'kind':'check', 'text':'x'})[1])
     ok('unknown question', q('/ai', {'kind':'x'})[0] == 400)
     ok('names', [f['name'] for f in q('/files')[1]['files']][:2] == ['b.py', 'c.py'], q('/files'))
     ok('home folder is not a project', q('/root', {'path':'~'})[0] == 400 and q('/root', {'path':'/etc'})[0] == 400 and q('/root', {'path':'~/Library'})[0] == 400)

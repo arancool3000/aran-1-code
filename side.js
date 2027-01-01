@@ -46,7 +46,7 @@ function side(k, force) {
 <h3>Build something real</h3>${Object.entries(QUESTS)
       .map(([i, q]) => projBtn(i, q, S.quests && S.quests[i]))
       .join('')}${(S.made || []).map(m => projBtn(m.id, m, m)).join('')}
-<h3>Or anything you can think of</h3><input class="field" id="wish" placeholder="a game where you catch stars" maxlength="160" aria-label="What do you want to build?"><div class="row" style="margin-top:9px"><button class="key small" data-make="html">As a web page</button><button class="key small ghosty" data-make="py">In Python</button></div><p class="muted" id="made"></p>
+<h3>Or anything you can think of</h3><input class="field" id="wish" placeholder="a game where you catch stars" maxlength="160" aria-label="What do you want to build?"><div class="row" style="margin-top:9px"><button class="key small" data-make="html">As a web page</button><button class="key small ghosty" data-make="py">In Python</button></div><p class="muted made"></p>
 <h3>This week</h3><div class="week">${days.map(d => `<i class="${d[0] ? 'y' : ''}" style="height:${Math.max(9, (d[0] / mx) * 100)}%" title="${d[0]}"></i>`).join('')}</div><p class="muted">You wrote ${ow}% of your code yourself.</p>`;
     const q = (s, f) => {
       const b = $(s, e);
