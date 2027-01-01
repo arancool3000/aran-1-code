@@ -73,9 +73,10 @@ function quest() {
   const fresh = S_ && lv < 2;
   card(
     'quest',
-    `<div class="of"><span>${esc(q.name)}</span>${bar}</div><h2>${inline(t.do)}</h2>${fresh ? `<div class="teach"><p><b>${esc(S_.name)}</b>: ${prose(TEACH[key].t[0])} ${prose(TEACH[key].t[1])}</p>${code_(S_.ex, S_.lang)}</div>` : ''}<p class="like">${prose(t.nudge)}</p><div class="more"></div><div class="row">${q.lang === 'py' || own ? `<button class="key small ok" data-a="check">${own ? 'Check me' : 'Run and check'}</button>` : ''}${key ? '<button class="key small ghosty" data-a="les">Full lesson</button>' : ''}<button class="key small ghosty" data-a="shape">Show the shape</button><button class="flat" data-a="answer">Show the answer</button></div>`,
+    `<div class="of"><span>${esc(q.name)}</span>${bar}</div><h2>${inline(t.do)}</h2>${fresh ? `<div class="teach"><p><b>${esc(S_.name)}</b>: ${prose(TEACH[key].t[0])} ${prose(TEACH[key].t[1])}</p>${code_(S_.ex, S_.lang)}</div>` : ''}<p class="like">${prose(t.nudge)}</p><div class="more"></div><div class="row">${q.lang === 'py' || own ? `<button class="key small ok" data-a="check">${own ? 'Check me' : 'Run and check'}</button>` : ''}${key ? '<button class="key small ghosty" data-a="les">Full lesson</button>' : ''}<button class="key small ghosty" data-a="shape">Show the shape</button><button class="flat" data-a="answer">Show the answer</button>${own ? '' : '<button class="flat" data-a="mine" hidden>I did it my own way</button>'}</div>`,
     {
       check: c => (own ? judge(P, c) : go()),
+      mine: c => judge(P, c),
       les: () => lesson(key),
       shape(c) {
         const h = $('.more', c);
@@ -96,6 +97,12 @@ function quest() {
     },
   );
   if (!own && q.lang !== 'py') later('quest', 300, questWeb);
+  if (!own) later('mine', 45000, myWay);
+}
+/** Nobody gets stuck because they solved it differently: after a while, or a run that was not recognised, there is a way on */
+function myWay() {
+  const b = cards.quest && $('[data-a=mine]', cards.quest);
+  if (b) b.hidden = false;
 }
 function stepDone(P) {
   const { q, s } = P,
@@ -153,10 +160,13 @@ function questRun(c, o) {
     p.style.color = 'var(--warm)';
     p.textContent = 'It runs! But this step is not there yet.';
     $('.more', cards.quest).before(p);
-  }
+  } else myWay();
 }
+/** Aran-1 looks at your way of doing it. Right is right, also when it is not my way */
 async function judge(P, c) {
-  const h = $('.more', c);
+  const h = $('.more', c),
+    st = P.q.steps[P.s.i],
+    own = P.own;
   if (!ed.v.trim()) {
     h.innerHTML = '<p style="color:var(--warm)">There is nothing here yet. Type something first.</p>';
     return;
@@ -171,7 +181,7 @@ async function judge(P, c) {
       kind: 'check',
       name: cur,
       code: ed.v,
-      step: P.s.steps[P.s.i].do + '\nOne way to do it:\n' + P.s.steps[P.s.i].answer,
+      step: own ? st.do + '\nOne way to do it:\n' + st.answer : st[1] + '\nOne way to do it:\n' + st[4],
     });
     if (t == null) return;
     const L = ((/LINE:\s*`?(.*?)`?\s*$/m.exec(t) || [])[1] || '').trim(),

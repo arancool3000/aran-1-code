@@ -175,6 +175,7 @@ const end = () => {
   }
   const C = [
     ['h1{color:red;}', ''],
+    ['.card{color:red; &:hover{color:blue} .x{top:1px}}', ''],
     ['h1{\ncolor: red\nfont-size: 3px;\n}', 'semi'],
     ['h1{colr:red}', 'prop'],
     ['h1{font-size:30}', 'unit'],

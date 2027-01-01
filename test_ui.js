@@ -613,6 +613,37 @@ const TESTS = {
           if (!q.err && d.ok(d.c, q.out, q.d)) bad.push(['trap ' + k, 'start is right']);
         }
     ok(n + ' web exercises really work', !bad.length, bad);
+    const b_ = '<button>Press</button>';
+    ok(
+      'written differently, but the same look: right',
+      await sameLook(b_, 'button{padding:20px 20px 20px 20px}', 'button { padding: 20px; }', ''),
+    );
+    ok('another look: wrong', !(await sameLook(b_, 'button{padding:21px}', 'button { padding: 20px; }', '')));
+    ok('what cannot be seen does not count', !(await sameLook('<a href="#">L</a>', '', 'a:hover { color: red; }', '')));
+    ok('colours in another way', await sameLook('<h2>x</h2>', 'h2{color:rgb(255,0,0)}', 'h2 { color: red; }', ''));
+    ok(
+      'HTML written differently',
+      sameTree("<A href='https://x.y'>\n Click me </A>", '<a href="https://x.y">Click me</a>') &&
+        !sameTree('<p>a</p>', '<p>b</p>'),
+    );
+    play('x', [
+      {
+        key: 'css.space',
+        g: () => ({
+          t: 'write',
+          q: 'Give the button 20px of room inside.',
+          c: '',
+          html: b_,
+          sol: 'button { padding: 20px; }',
+          ok: c => /padding:\s*20px;/.test(c),
+          why: 'x',
+        }),
+      },
+    ]);
+    SH.eds[0].type('button { padding: 20px 20px }', 0, 0);
+    clickText('Check', sheet);
+    ok('and the exercise says yes', await until(() => $('.verdict.r', sheet), 6000), $('.les', sheet).textContent);
+    closeSheet();
     lesson('py.for');
     ok(
       'knows what is missing',
@@ -698,6 +729,91 @@ const TESTS = {
     ok('a star tells', $('.sky-card').textContent.includes('next to each other'));
     closeSheet();
     side('learn');
+  },
+  /** Making, renaming, closing and deleting, with the real buttons: this is where people lose work */
+  async desk() {
+    const box = () => $('.ask-box'),
+      names = async () => (await api('/files')).files.map(f => f.name),
+      menu = async n => {
+        side('');
+        side('files');
+        await list();
+        $(`#side .fi[data-n="${n}"] [data-m]`).click();
+        await until(box);
+      };
+    for (const n of await names()) await api('/trash', { name: n });
+    S.tabs = [];
+    S.quests = {};
+    cur = '';
+    open = {};
+    stamps = {};
+    await list();
+    hello();
+    newFile();
+    ok('asks for a name', !!box());
+    $('.ask-box input').value = 'my game';
+    $('.ask-box [data-k=py]').click();
+    clickText('Make it', box());
+    ok('a new file opens', await until(() => cur === 'my game.py'), cur);
+    await keys('print("one")');
+    newFile();
+    $('.ask-box input').value = 'page/../../evil';
+    $('.ask-box [data-k=html]').click();
+    clickText('Make it', box());
+    await until(() => cur !== 'my game.py');
+    ok('a wild name becomes a harmless one', /^[^/]*evil\.html$/.test(cur) && !cur.startsWith('.'), cur);
+    ok('the first file was saved on the way', (await api('/read', { name: 'my game.py' })).text === 'print("one")');
+    newFile('py');
+    $('.ask-box input').value = 'my game';
+    clickText('Make it', box());
+    ok('never over an old file', await until(() => /already a file/.test(toast_())), toast_());
+    clickText('Cancel', box());
+    await openFile('my game.py');
+    await keys('');
+    ed.goto(1, 99);
+    await keys('\nprint("two")');
+    await menu('my game.py');
+    $('.ask-box input').value = 'battle two';
+    clickText('Rename', box());
+    ok('renamed while it is open', await until(() => cur === 'battle two.py'), cur);
+    ok(
+      'with everything that was just typed',
+      (await api('/read', { name: 'battle two.py' })).text === 'print("one")\nprint("two")' &&
+        ed.v === 'print("one")\nprint("two")',
+      ed.v,
+    );
+    ok('the old name is gone', !(await names()).includes('my game.py'));
+    await keys('\nprint("three")');
+    await closeTab('battle two.py');
+    ok('closing saves too', (await api('/read', { name: 'battle two.py' })).text.endsWith('print("three")'));
+    await openFile('battle two.py');
+    ok('and it opens again', ed.v.endsWith('print("three")') && !ed.undo(-1), ed.v);
+    await menu('battle two.py');
+    clickText('Delete', box());
+    ok(
+      'deleted',
+      (await until(async () => true)) &&
+        (await until(() => cur !== 'battle two.py')) &&
+        !(await names()).includes('battle two.py'),
+      cur,
+    );
+    ok('the Trash has it', /Trash/.test(toast_()), toast_());
+    for (const n of await names()) await api('/trash', { name: n });
+    await list();
+    S.tabs = [];
+    cur = '';
+    hello();
+    await keys('x', $('.dream input'));
+    ok(
+      'with no file open nothing breaks',
+      $('#hello').hidden === false && !$('.lens').textContent.includes('undefined'),
+    );
+    go();
+    slow();
+    ed.undo();
+    side('past');
+    side('');
+    ok('and the buttons do nothing harmful', !(await names()).length, await names());
   },
   async files() {
     await fresh('t5.py');
@@ -814,6 +930,21 @@ const TESTS = {
     ok('typed over', ed.v === 'print("hi")\nfor i in range(3):\n    print(i)' && !ed.ghost, ed.v);
     clickText('Check me', cards.quest);
     ok('and on', await until(() => S.made[0].i === 2, 5000));
+    S.quests = {};
+    for (const f of files) if (/^my-page/.test(f.name)) await api('/trash', { name: f.name });
+    await list();
+    await startQuest('page');
+    put_('<div role="heading">My way</div>');
+    await Z(1500);
+    ok('another way is not recognised by itself', S.quests.page.i === 0 && $('[data-a=mine]').hidden);
+    myWay();
+    $('[data-a=mine]').click();
+    ok(
+      'but there is a way on: I did it my own way',
+      await until(() => S.quests.page.i === 1, 5000),
+      $('#cards').textContent,
+    );
+    await openFile('tiny-hello-program.py');
     A_.value = 'what does range do?';
     $('#ask').requestSubmit();
     ok(

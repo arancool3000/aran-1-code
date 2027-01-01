@@ -7,7 +7,7 @@ addEventListener('unhandledrejection',e=>send('err',{text:e.reason&&e.reason.mes
 let t=0;window.__loop=()=>{const x=performance.now();if(!t){t=x;setTimeout(()=>t=0,0)}if(x-t>1500){t=0;throw new Error('This loop never ends')}return true};
 try{localStorage.length}catch(x){const M={},S={getItem:k=>k in M?M[k]:null,setItem:(k,v)=>{M[k]=String(v)},removeItem:k=>{delete M[k]},clear:()=>{for(const k in M)delete M[k]},key:i=>Object.keys(M)[i]||null,get length(){return Object.keys(M).length}};for(const k of['localStorage','sessionStorage'])try{Object.defineProperty(window,k,{value:S})}catch(e){}}
 let box;const ring=(e,s)=>{if(!box){box=document.createElement('div');box.style.cssText='position:fixed;pointer-events:none;z-index:2147483647;border-radius:6px;transition:all .12s;box-shadow:0 0 0 2px #fff,0 0 0 5px __TINT__;opacity:0';document.documentElement.appendChild(box)}if(!e){box.style.opacity=0;return}const r=e.getBoundingClientRect();if(r.width>innerWidth*.98&&r.height>innerHeight*.9){box.style.opacity=0;return}Object.assign(box.style,{left:r.left-3+'px',top:r.top-3+'px',width:r.width+6+'px',height:r.height+6+'px',opacity:s?1:.85})};let wand=false,off;
-addEventListener('message',e=>{if(e.source!==P)return;const d=e.data||{};if(d.do==='css')document.querySelectorAll('style').forEach((s,i)=>{if(d.css[i]!=null&&s.textContent!==d.css[i])s.textContent=d.css[i]});if(d.do==='ring'){clearTimeout(off);const x=d.line&&document.querySelector('[data-l="'+d.line+'"]');ring(x&&x!==document.body&&x!==document.documentElement?x:null);off=setTimeout(()=>ring(null),1600)}if(d.do==='wand'){wand=d.on;document.documentElement.style.cursor=wand?'crosshair':'';if(!wand)ring(null)}if(d.do==='click'){const x=document.querySelector(d.at);if(x)x.click();send('did',{})}if(d.do==='look'){const x=document.querySelector(d.at);send('look',{text:x?(d.css?x.style[d.css]:x.textContent):null})}});
+addEventListener('message',e=>{if(e.source!==P)return;const d=e.data||{};if(d.do==='css')document.querySelectorAll('style').forEach((s,i)=>{if(d.css[i]!=null&&s.textContent!==d.css[i])s.textContent=d.css[i]});if(d.do==='ring'){clearTimeout(off);const x=d.line&&document.querySelector('[data-l="'+d.line+'"]');ring(x&&x!==document.body&&x!==document.documentElement?x:null);off=setTimeout(()=>ring(null),1600)}if(d.do==='wand'){wand=d.on;document.documentElement.style.cursor=wand?'crosshair':'';if(!wand)ring(null)}if(d.do==='click'){const x=document.querySelector(d.at);if(x)x.click();send('did',{})}if(d.do==='styles'){const P_=d.props,L=[...document.body.querySelectorAll('*')].filter(e=>!/^(STYLE|SCRIPT)$/.test(e.tagName)),f=e=>{const c=getComputedStyle(e);return P_.map(p=>c.getPropertyValue(p)).join('|')};send('styles',{text:JSON.stringify([f(document.body),...L.map(f)])})}if(d.do==='look'){const x=document.querySelector(d.at);send('look',{text:x?(d.css?x.style[d.css]:x.textContent):null})}});
 addEventListener('mousemove',e=>{if(wand)ring(e.target.closest('[data-l]'),1)});addEventListener('click',e=>{if(wand){e.preventDefault();e.stopPropagation();const x=e.target.closest('[data-l]');if(x)send('pick',{line:+x.dataset.l});return}const a=e.target.closest&&e.target.closest('a[href]');if(a){const h=a.getAttribute('href');if(h[0]==='#')return;e.preventDefault();send('go',{href:h})}},true);
 addEventListener('load',()=>send('ready',{h:document.documentElement.scrollHeight}));addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&'ros'.includes(e.key)){e.preventDefault();send('key',{key:e.key})}})})()`;
 /** Loops get a watchman, so that an endless one does not freeze everything. Nothing moves to another line */
@@ -247,6 +247,59 @@ class Page {
     this.a = this.b = this.cur = this.next = null;
     this.bones = null;
   }
+}
+const SEEN_IN = (
+  'color background-color background-image font-size font-weight font-family font-style text-align text-decoration-line padding-top padding-right padding-bottom padding-left ' +
+  'margin-top margin-right margin-bottom margin-left border-top-width border-right-width border-top-style border-right-style border-top-color border-right-color border-top-left-radius border-top-right-radius border-bottom-left-radius ' +
+  'width height display flex-direction justify-content align-items row-gap column-gap grid-template-columns position top left opacity transform transition-duration box-shadow letter-spacing line-height overflow-x cursor'
+).split(' ');
+/** How everything on a small page really looks, as the browser worked it out */
+function looks(html, css) {
+  return new Promise(done => {
+    const id = 's' + ++FRAME,
+      f = document.createElement('iframe'),
+      end = v => {
+        removeEventListener('message', h);
+        f.remove();
+        done(v);
+      },
+      h = e => {
+        const m = e.data;
+        if (!m || m.aran !== 1 || m.id !== id || e.source !== f.contentWindow) return;
+        if (m.k === 'ready') f.contentWindow.postMessage({ do: 'styles', props: SEEN_IN }, '*');
+        if (m.k === 'styles') end(m.text);
+      };
+    f.setAttribute('sandbox', SANDBOX);
+    f.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:400px;opacity:0;pointer-events:none;z-index:-1';
+    addEventListener('message', h);
+    fill(f, assemble('x.html', `<style>${css}</style>${html || ''}`, {}, {}, id).page);
+    document.body.appendChild(f);
+    setTimeout(() => end(null), 3000);
+  });
+}
+/** Another way to write it, but the same result? Then it is right. start: the code before, which must look different */
+async function sameLook(html, css, solution, start) {
+  const [a, b, c] = await Promise.all([looks(html, css), looks(html, solution), looks(html, start || '')]);
+  return !!a && a === b && b !== c;
+}
+/** The same for HTML: the same tags with the same words in them, however it is written */
+function sameTree(a, b) {
+  const walk = n =>
+    [...n.childNodes]
+      .map(x =>
+        x.nodeType === 3
+          ? x.textContent.replace(/\s+/g, ' ').trim()
+          : x.nodeType === 1
+            ? `<${x.tagName}${[...x.attributes]
+                .map(y => ` ${y.name}=${y.value.trim()}`)
+                .sort()
+                .join('')}>${walk(x)}</>`
+            : '',
+      )
+      .filter(Boolean)
+      .join('');
+  const t = h => walk(new DOMParser().parseFromString(h, 'text/html').body);
+  return t(a) === t(b);
 }
 /** An exercise in JavaScript, in its own closed frame. Gives {out, d} */
 function tryJs(d, code) {

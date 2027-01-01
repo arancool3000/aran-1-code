@@ -1224,7 +1224,9 @@ function webErrors(html, css, js, where) {
       st = [];
     for (let i = 0; i < k.length; i++) {
       if (k[i] === '{') {
-        if (st.length && !/@[\w-]+[^{};]*$/.test(k.slice(0, st[0]))) {
+        // a rule inside a rule is fine in @media, and when it starts with & . # : > (modern nesting)
+        const inner = /[^{};]*$/.exec(k.slice(0, i))[0].trim();
+        if (st.length && !/^[&.#:>+~[*@]/.test(inner) && !/@[\w-]+[^{};]*$/.test(k.slice(0, st[0]))) {
           bad = st[0];
           break;
         }

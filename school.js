@@ -333,6 +333,9 @@ function exercise(it) {
       try {
         ok = !x && d.ok(c, o, dd);
       } catch (z) {}
+      // written differently, but the same result: also right
+      if (!ok && web && !webErrors(l === 'html' ? c : '', l === 'css' ? [[c, 1]] : [], [], {}).length)
+        ok = l === 'css' ? await sameLook(d.html, c, d.sol, d.c) : sameTree(c, d.sol);
       if (!SH || over) return;
       if (ok) {
         count(tries < 2);
