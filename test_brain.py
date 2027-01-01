@@ -14,5 +14,5 @@ def stream(ms, deep, n):
     elif 'asked to see the answer' in s: yield '```python\nprint("answer")\n```\nIt works because **print** shows it.'
     else:
         yield (None, 'I am waking up')
-        time.sleep(.4)
+        time.sleep(2)
         yield 'Think about `range`. <b>not html</b> ' + ('deep' if deep else 'quick')

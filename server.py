@@ -571,6 +571,7 @@ class H(BaseHTTPRequestHandler):
             return s.send(400, {'error':'?'})
         s.send_response(200)
         s.send_header('Content-Type', 'text/event-stream')
+        s.send_header('X-Content-Type-Options', 'nosniff')  # or Safari's engine waits for more before it shows anything
         s.send_header('Cache-Control', 'no-store')
         s.send_header('Connection', 'close')
         s.end_headers()
