@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aran-1 Code</title>
+    <meta name="viewport" content="width=device-width" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-src http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body data-lang="py">
+    <header id="top">
+      <div id="brand" title="Aran-1 Code"></div>
+      <div id="tabs" role="tablist"></div>
+      <button id="plus" class="flat" title="New file (⌘N)" aria-label="New file">+</button>
+      <span class="grow"></span>
+      <button id="slow" class="key ghosty" title="Watch your program step by step (⌘⇧R)">Slow motion</button>
+      <button id="wand" class="key ghosty" title="Point at something on the page to find its code">Find in code</button>
+      <button id="run" class="key big" title="⌘R"><i></i><span>Run</span></button>
+    </header>
+    <main>
+      <nav id="rail" aria-label="Tools">
+        <button data-side="files" title="Files">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M4 6.5C4 5.1 5.1 4 6.5 4H10l2 2.5h5.5C18.9 6.5 20 7.6 20 9v8.5c0 1.4-1.1 2.5-2.5 2.5h-11C5.1 20 4 18.9 4 17.5z"
+            /></svg
+          ><span>Files</span>
+        </button>
+        <button data-side="learn" title="Learn">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3.5 14.6 9l6 .700-4.5 4.1 1.2 5.9L12 16.8l-5.3 2.9 1.2-5.9L3.4 9.7l6-.700z" /></svg
+          ><span>Learn</span><b class="dot" hidden></b>
+        </button>
+        <button data-side="sky" title="Your sky">
+          <svg viewBox="0 0 24 24">
+            <circle cx="5" cy="17" r="2.2" />
+            <circle cx="10" cy="8" r="2.2" />
+            <circle cx="15.5" cy="13.5" r="2.2" />
+            <circle cx="19.5" cy="5" r="2.2" />
+            <path class="ln" d="M5 17l5-9 5.5 5.5L19.5 5" /></svg
+          ><span>Sky</span>
+        </button>
+        <button data-side="past" title="Time machine">
+          <svg viewBox="0 0 24 24"><path class="ln" d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4h4M12 8v4.3l3 1.9" /></svg
+          ><span>Past</span>
+        </button>
+        <span class="grow"></span>
+        <button data-side="set" title="Settings">
+          <svg viewBox="0 0 24 24">
+            <path class="ln" d="M4 7h9m5 0h2M4 12h2m5 0h9M4 17h7m5 0h4" />
+            <circle cx="15.5" cy="7" r="2" />
+            <circle cx="8.5" cy="12" r="2" />
+            <circle cx="13.5" cy="17" r="2" /></svg
+          ><span>Setup</span>
+        </button>
+      </nav>
+      <aside id="side" hidden></aside>
+      <section id="work">
+        <svg id="back" aria-hidden="true"></svg>
+        <div id="edit"></div>
+        <div id="find" hidden>
+          <input placeholder="Find" aria-label="Find" /><span></span
+          ><button class="flat" data-f="-1" aria-label="Before">↑</button
+          ><button class="flat" data-f="1" aria-label="Next">↓</button
+          ><button class="flat" data-f="0" aria-label="Close">×</button>
+        </div>
+        <div id="hello" hidden></div>
+        <footer id="foot"><span id="where"></span><span id="tell"></span></footer>
+      </section>
+      <div id="split" role="separator" aria-label="Change the width" tabindex="0"></div>
+      <section id="right">
+        <div id="stage">
+          <div id="page"></div>
+          <button id="out" class="key ghosty small" title="Open your page in the browser" hidden>↗ Open in browser</button>
+          <div id="console"></div>
+          <div id="film" hidden></div>
+          <div id="log" hidden></div>
+        </div>
+        <div id="split2" role="separator" aria-label="Change the height" tabindex="0"></div>
+        <div id="coach">
+          <div id="cards"></div>
+          <form id="ask">
+            <textarea rows="1" placeholder="Ask Aran-1 anything about your code" aria-label="Ask Aran-1"></textarea
+            ><button class="key" aria-label="Ask">Ask</button>
+          </form>
+        </div>
+      </section>
+    </main>
+    <div id="sheet" hidden></div>
+    <canvas id="sparks" aria-hidden="true"></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="/learn.js"></script>
+    <script src="/lessons.js"></script>
+    <script src="/traps.js"></script>
+    <script src="/mind.js"></script>
+    <script src="/words.js"></script>
+    <script src="/editor.js"></script>
+    <script src="/stage.js"></script>
+    <script src="/base.js"></script>
+    <script src="/joy.js"></script>
+    <script src="/talk.js"></script>
+    <script src="/files.js"></script>
+    <script src="/run.js"></script>
+    <script src="/coach.js"></script>
+    <script src="/projects.js"></script>
+    <script src="/school.js"></script>
+    <script src="/sky.js"></script>
+    <script src="/side.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
