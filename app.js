@@ -1,6 +1,20 @@
 // Aran-1 Code: the window comes alive here. The mind (mind.js) decides what is taught, the other files show it.
 
 // ---- the line you are on, in plain words, by the little one
+/** A line of code in plain words, or '' */
+function inWords(z, s) {
+  for (const [re, f] of LINE[z] || []) {
+    const k = re.exec(s);
+    if (k) {
+      try {
+        return f(k, s);
+      } catch (e) {
+        return '';
+      }
+    }
+  }
+  return '';
+}
 let lensWas = 0;
 function lens(n, t) {
   if (!ed) return;
@@ -16,17 +30,7 @@ function lens(n, t) {
   let w = '';
   const m = ed.marks[n];
   if (m && m.cls === 'err') w = m.title;
-  else if (s && LINE[z]) {
-    for (const [re, f] of LINE[z]) {
-      const k = re.exec(s);
-      if (k) {
-        try {
-          w = f(k, s);
-        } catch (e) {}
-        break;
-      }
-    }
-  }
+  else if (s) w = inWords(z, s);
   const was = m || filmLine ? '' : valuesOf(n);
   const x = (t.length + 3) * ed.cw,
     roomy = ed.in.clientWidth + ed.in.scrollLeft - 60 - x;

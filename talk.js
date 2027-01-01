@@ -65,6 +65,7 @@ async function think(b, on, own) {
         const e = JSON.parse(q.slice(6, i));
         q = q.slice(i + 2);
         if (e.error) bad = e.error;
+        if (e.note && !t && on) on('', e.note); // it is still waking up
         if (e.t) {
           t += e.t;
           on && on(t);

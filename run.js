@@ -310,7 +310,11 @@ function mayReplay(code) {
 /** A value, short enough to stand next to a line */
 function brief(v) {
   if (v.k === 'list' || v.k === 'tuple') return `[${v.v.slice(0, 3).map(brief).join(', ')}${v.n > 3 ? ', …' : ''}]`;
-  if (v.k === 'dict') return `{${v.v.slice(0, 2).map(([k, x]) => `${k}: ${brief(x)}`).join(', ')}${v.n > 2 ? ', …' : ''}}`;
+  if (v.k === 'dict')
+    return `{${v.v
+      .slice(0, 2)
+      .map(([k, x]) => `${k}: ${brief(x)}`)
+      .join(', ')}${v.n > 2 ? ', …' : ''}}`;
   if (v.k === 'thing') return v.c;
   const t = Array.isArray(v.v) ? '[…]' : String(v.v);
   return t.length > 16 ? t.slice(0, 15) + '…' : t;

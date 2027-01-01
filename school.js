@@ -140,6 +140,18 @@ function seePage(key) {
   };
   $('[data-next]', sheet).focus();
 }
+/** Which words of the solution are not in the code yet? Names you may choose yourself are left out */
+function stillMissing(sol, code) {
+  const words = t => t.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, ' ').match(/[A-Za-z_][\w-]*/g) || [],
+    have = new Set(words(code)),
+    known_ =
+      /^(print|input|int|str|len|range|for|while|if|elif|else|def|return|import|random|randint|choice|break|try|except|ValueError|append|upper|enumerate|class|self|with|open|write|read|in|color|background|font-size|font-weight|padding|margin|border|border-radius|solid|display|flex|grid|gap|grid-template-columns|repeat|transition|hover|let|const|function|console|log|document|querySelector|textContent|addEventListener|push|length|of|style|setTimeout|setInterval|h1|h2|p|a|href|img|src|alt|ul|ol|li|button|id|class|div|placeholder|b)$/,
+    miss = [...new Set(words(sol))].filter(w => known_.test(w) && !have.has(w)).slice(0, 2);
+  if (miss.length) return `Still missing: ${miss.map(w => `\`${w}\``).join(' and ')}.`;
+  const nums = t => t.match(/\d+(?:\.\d+)?/g) || [],
+    n = nums(sol).filter(x => !nums(code).includes(x));
+  return n.length ? 'All the words are there. Now look at the numbers.' : '';
+}
 function exercise(it) {
   const d = (it.d = it.d || it.g(R())),
     l = it.key.split('.')[0],
@@ -343,22 +355,9 @@ function exercise(it) {
       const more = p
         ? p.more || ''
         : web
-          ? 'Something is still missing. Does every part of the question happen?'
-          : `It runs, but ${o.trim() ? `it shows ${o.trim().split('\n')[0].slice(0, 40)}` : 'it shows nothing'}. Read the question once more.`;
+          ? stillMissing(d.sol, c) || 'Something is still missing. Does every part of the question happen?'
+          : `It runs, but ${o.trim() ? `it shows ${o.trim().split('\n')[0].slice(0, 40)}` : 'it shows nothing'}. ${stillMissing(d.sol, c) || 'Read the question once more.'}`;
       verdict(false, p ? p.head : 'Not yet.', more, false);
-      if (!p && about.ai) {
-        const v = $('.verdict p', V);
-        think({
-          kind: 'nudge',
-          code: c,
-          step: `${d.q}\nOne right answer (never show it):\n${d.sol}`,
-          text: `${o ? 'It shows now: ' + o.slice(0, 200) + '\n' : ''}What is the one thing that is still missing or different?`,
-        })
-          .then(t => {
-            if (t && v.isConnected && !over) v.innerHTML = prose(t.split('```')[0].trim());
-          })
-          .catch(() => {});
-      }
       if (tries >= 2 && !$('.hint', bot)) {
         bot.insertAdjacentHTML(
           'beforeend',

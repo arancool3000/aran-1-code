@@ -10,6 +10,7 @@ B="$PWD/build/Aran-1 Code.app/Contents/MacOS/Aran-1 Code"
 if [[ $# -eq 0 ]]; then
   (python3 test_server.py > $T/server.log 2>&1) &
   (node test_mind.js > $T/mind.log 2>&1) &
+  (node test_patch.js > $T/patch.log 2>&1) &
   (node test_lessons.js > $T/lessons-py.log 2>&1) &
 fi
 P=($@); [[ $# -eq 0 ]] && P=(website website2 battle mistakes python editor lessons files more)

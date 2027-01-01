@@ -81,6 +81,7 @@ No frameworks, and nothing to download.
 | `mind.js` | what the app believes you know, and what comes next |
 | `lessons.js`, `traps.js`, `learn.js` | the lessons, the mistakes it knows, the projects |
 | `editor.js`, `words.js` | the editor and its word list |
+| `facts.js`, `patch.js` | checked facts for the AI, and putting its code into the right lines |
 | `stage.js`, `run.js` | the live page, the console, slow motion on screen |
 | `coach.js`, `projects.js`, `school.js`, `sky.js`, `side.js`, `files.js`, `talk.js`, `joy.js` | everything you see |
 

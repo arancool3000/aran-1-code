@@ -23,7 +23,8 @@ function wrong(p, out) {
       async get(c, b) {
         b.disabled = true;
         b.textContent = 'Getting it …';
-        $('.ai', c).innerHTML = '<p class="wait">It comes from pypi.org, where Python tools live. This can take a minute</p>';
+        $('.ai', c).innerHTML =
+          '<p class="wait">It comes from pypi.org, where Python tools live. This can take a minute</p>';
         try {
           await api('/tool', { name: get });
           M.open = null;
@@ -229,13 +230,42 @@ const dropAll = () => {
     delete cards[s];
   }
 };
+/** Every marked line in plain words, straight away and without an AI */
+function lineByLine(part) {
+  const at = ed.t.selectionStart,
+    L = part.split('\n').filter(l => l.trim());
+  if (L.length > 8) return '';
+  let i = 0;
+  const say = L.map(l => {
+    i = part.indexOf(l, i);
+    const z = ed.zone(ed.v.slice(0, at + i + /^\s*/.exec(l)[0].length)),
+      w = inWords(z, l.trim());
+    i += l.length;
+    return w ? `<p>${L.length > 1 ? `<code class="in">${esc(short(l, 30))}</code> ` : ''}${esc(cap(w))}.</p>` : '';
+  });
+  return say.join('');
+}
+/** Checked facts that fit the question. They are shown at once, and the AI builds its answer on them */
+function known(b) {
+  if (b.kind === 'show') return '';
+  const f = facts_(b);
+  return f.length ? `Checked facts. They are true, build your answer on them:\n- ${f.join('\n- ')}\n\n` : '';
+}
+function facts_(b) {
+  const z = ed.zone(ed.v.slice(0, ed.at(ed.line))),
+    page_ = ['html', 'css', 'js'],
+    langs = z === 'py' ? ['py'] : kind(cur) === 'html' ? [z, ...page_.filter(x => x !== z)] : [z],
+    none = ''; // not the line of the cursor: it may be about something else
+  return factsFor(langs, b.text, b.part || b.error, none);
+}
 async function say_ai(c, b) {
   const h = $('.ai', c);
   h.innerHTML = '<p class="wait"></p>';
   const k = kind(cur),
     z = ed.zone(ed.v.slice(0, ed.at(ed.line)));
   try {
-    const t = await think({ name: cur, code: ed.v, ...b, text: who() + (b.text || '') }, t => {
+    const t = await think({ name: cur, code: ed.v, ...b, text: known(b) + who() + (b.text || '') }, (t, note) => {
+      if (note) return (h.innerHTML = `<p class="wait">${esc(note)}</p>`);
       h.innerHTML = md(t, z === 'txt' ? k : z);
       h.lastElementChild && h.lastElementChild.classList.add('wait');
     });
@@ -263,42 +293,57 @@ function codeKeys(h, given) {
     p.after(r);
   });
 }
-function room() {
-  const l = ed.text(ed.line);
-  if (l.trim()) {
-    ed.goto(ed.line, 999);
-    ed.type('\n' + /^\s*/.exec(l)[0] + (/:\s*$/.test(l) ? '    ' : ''));
-  }
-  return /^\s*/.exec(ed.text(ed.line))[0];
+/** In a page: CSS belongs into <style>, JavaScript into <script>, wherever the cursor is */
+function rightPlace(code) {
+  const n = ed.line;
+  if (kind(cur) !== 'html' || /^\s*<[a-z!]/i.test(code)) return n;
+  const js = /\b(const|let|function|document|console|set(Interval|Timeout))\b|=>|\+=|\w\(.*\);/.test(code),
+    want = js ? 'js' : /\{[^{}]*:|^\s*[\w-]+\s*:/.test(code) ? 'css' : '';
+  if (!want || ed.zone(ed.v.slice(0, ed.at(n, 999))) === want) return n;
+  const L = ed.v.split('\n'),
+    i = L.findLastIndex(l => new RegExp(js ? '</script' : '</style', 'i').test(l));
+  return i > 0 ? i : n;
 }
-function shade(t) {
-  const i = room();
-  ed.shade(
-    t
-      .split('\n')
-      .map((x, n) => (n && x ? i + x : x))
-      .join('\n'),
-  );
+/** Where this code goes, and the change itself. Returns the first new line */
+function patch(code, write) {
+  const { from, to, lines } = putAt(
+      ed.v,
+      code,
+      rightPlace(code) - 1,
+      trouble && trouble.line ? trouble.line - 1 : undefined,
+    ),
+    F = ed.v.split('\n'),
+    text = lines.join('\n'),
+    shown = write ? text : /^\s*/.exec(lines[0] || '')[0];
+  if (from < to) ed.type(shown, ed.at(from + 1), ed.at(to, 1e9));
+  else if (from >= F.length) ed.type('\n' + shown, ed.v.length);
+  else {
+    ed.type(shown + '\n', ed.at(from + 1));
+    ed.goto(from + 1, 1e9);
+  }
+  return { at: from + 1, n: lines.length, text };
+}
+function shade(code) {
+  const { at, text } = patch(code, false);
+  ed.goto(at, 1e9);
+  ed.shade(text.replace(/^\s+/, ''));
   toast('Type over the pale letters. Tab takes a word, Esc stops.');
 }
-function put(t) {
-  const i = room();
-  ed.type(
-    t
-      .split('\n')
-      .map((x, n) => (n && x ? i + x : x))
-      .join('\n'),
-  );
-  M.given += t.length;
-  const m = /_{2,}/.exec(t);
-  if (m) {
-    const p = ed.v.lastIndexOf(t.slice(0, m.index));
-    const g = ed.v.indexOf(m[0], Math.max(0, ed.t.selectionStart - t.length - 200));
-    if (g >= 0) {
-      ed.t.setSelectionRange(g, g + m[0].length);
-      ed.moved();
-    }
+function put(code) {
+  const { at, n, text } = patch(code, true);
+  M.given += text.length;
+  const gap = ed.v.indexOf('__', ed.at(at));
+  if (/__/.test(text) && gap >= 0) {
+    ed.t.setSelectionRange(gap, gap + /^_+/.exec(ed.v.slice(gap))[0].length);
+    ed.moved();
     toast('Fill in the gaps. Tab jumps to the next one.');
+  } else {
+    // show for a moment what is new
+    const m = {};
+    for (let i = 0; i < n; i++) m[at + i] = { cls: 'hit' };
+    ed.goto(at + Math.max(0, n - 1), 1e9);
+    ed.mark(m);
+    later('new', 2600, () => Object.values(ed.marks).some(x => x.cls === 'hit') && ed.mark({}));
   }
   keep();
 }
@@ -306,9 +351,15 @@ async function askAi(text, b) {
   b = b || {};
   const q = text || { explain: 'What does this do?' }[b.kind] || '';
   S.chat = S.chat || [];
+  const sure = b.part
+    ? lineByLine(b.part)
+    : facts_({ text: q })
+        .slice(0, 2)
+        .map(f => `<p>${prose(f)}</p>`)
+        .join('');
   const c = card(
     'ask',
-    `<div class="of"><span>${esc(q.length > 120 ? q.slice(0, 118) + '…' : q)}</span><b class="x" data-a="x">×</b></div>${b.part ? code_(b.part.split('\n').slice(0, 8).join('\n'), ed.zone(ed.v.slice(0, ed.t.selectionStart))) : ''}<div class="ai"></div><div class="row after" hidden><button class="flat" data-a="deep">Think harder</button><button class="flat" data-a="show">Just show me the code</button></div>`,
+    `<div class="of"><span>${esc(q.length > 120 ? q.slice(0, 118) + '…' : q)}</span><b class="x" data-a="x">×</b></div>${b.part ? code_(b.part.split('\n').slice(0, 8).join('\n'), ed.zone(ed.v.slice(0, ed.t.selectionStart))) : ''}${sure ? `<div class="teach sure">${sure}</div>` : ''}<div class="ai"></div><div class="row after" hidden><button class="flat" data-a="deep">Think harder</button><button class="flat" data-a="show">Just show me the code</button></div>`,
     {
       x() {
         if (busyAi) busyAi.abort();

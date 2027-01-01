@@ -247,6 +247,18 @@ function gaps(code, lang) {
     })
     .join('\n');
 }
+/** "a game where you catch falling stars with the mouse" -> "catch-falling-stars" */
+function shortName(wish) {
+  const all = wish.toLowerCase().match(/[a-z0-9]+/g) || [],
+    some = all.filter(
+      w =>
+        !/^(a|an|the|make|me|my|i|you|where|that|which|who|with|and|or|of|in|on|to|for|it|is|can|want|please|some|from|by|your)$/.test(
+          w,
+        ),
+    ),
+    best = some.filter(w => !/^(game|app|page|website|site|program|simple|small|little|tiny|cool|web)$/.test(w));
+  return (best.length > 1 ? best : some.length ? some : all).slice(0, 3).join('-') || 'project';
+}
 /** Anything you can think of, cut into steps you write yourself. You start with the first step while the rest is still being planned */
 let planner = null;
 async function make(wish, lang) {
@@ -264,20 +276,13 @@ async function make(wish, lang) {
     if (st.length <= n) return;
     n = st.length;
     if (!P) {
-      const base = (
-        wish
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^(a|an|the|make|me)-+/, '')
-          .replace(/^-|-$/g, '')
-          .slice(0, 28) || 'project'
-      ).replace(/-$/, '');
+      const base = shortName(wish);
       let f = `${base}.${lang}`,
         i = 2;
       while (files.some(x => x.name === f)) f = `${base}-${i++}.${lang}`;
       P = {
         id: 'm' + Date.now(),
-        name: cap(wish.slice(0, 44)),
+        name: cap(wish.length > 34 ? wish.slice(0, 34).replace(/\s+\S*$/, '') + ' …' : wish),
         file: f,
         lang,
         steps: st,
@@ -291,6 +296,7 @@ async function make(wish, lang) {
       await api('/write', { name: f, text: '', fresh: true });
       await list();
       await openFile(f);
+      if (S.side) side(S.side); // room for the code
       toast('Your first step is here. I plan the rest while you type.');
     } else {
       const was = P.steps.length;
@@ -312,7 +318,8 @@ async function make(wish, lang) {
         kind: 'plan',
         text: `${who()}The project: ${wish}\nLanguage: ${lang === 'py' ? 'Python, one .py file, only the standard library, in the console' : 'one .html file with CSS in <style> and JavaScript in <script>'}`,
       },
-      t => {
+      (t, note_) => {
+        if (note_) return note(note_);
         q = q.then(() => grow(t));
       },
       planner,

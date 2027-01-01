@@ -209,7 +209,10 @@ const TESTS = {
     await play_(top + A[2]);
     ok('3 loop', await on(3), $('.con').textContent);
     const turn = A[3].replace(/\n/g, '\n    ');
-    await play_(`${top}monster = 15\nwhile monster > 0:\n    ${turn}\n    print(monster, health)`, ...Array(15).fill('a'));
+    await play_(
+      `${top}monster = 15\nwhile monster > 0:\n    ${turn}\n    print(monster, health)`,
+      ...Array(15).fill('a'),
+    );
     ok('4 choice', await on(4), $('.con').textContent);
     const dice = A[4],
       turn2 = turn.replace('random.randint(1, 6)', 'dice()');
@@ -225,9 +228,16 @@ const TESTS = {
     await play_(`${top}${A[8]}\nprint(potions)`, 'cat');
     ok('9 no crash', await on(9), $('.con').textContent);
     await play_(`${top}${dice}\n${A[9]}\nm = Monster("Slime", 8)\nm.hit()\nprint(m.name, m.health)`);
-    ok('10 class: finished', (await on(10)) && (await until(() => has_('You built all of it'))), $('#cards').textContent);
+    ok(
+      '10 class: finished',
+      (await on(10)) && (await until(() => has_('You built all of it'))),
+      $('#cards').textContent,
+    );
     ok('the answers are all good', !Object.keys(M.traps).some(x => M.traps[x].hits.length), M.traps);
-    ok('every shape has gaps', Q.every(s => /__/.test(s[3])));
+    ok(
+      'every shape has gaps',
+      Q.every(s => /__/.test(s[3])),
+    );
   },
   async website2() {
     S.quests = {};
@@ -253,10 +263,17 @@ const TESTS = {
     put_(all(win));
     ok('step 14', await on(14), [S.quests.page.i, trouble, ed.v]);
     put_(all(win + '\n' + A[14]));
-    ok('step 15: finished', (await on(15)) && (await until(() => has_('You built all of it'))), [S.quests.page.i, trouble]);
+    ok('step 15: finished', (await on(15)) && (await until(() => has_('You built all of it'))), [
+      S.quests.page.i,
+      trouble,
+    ]);
     await until(() => !page.b, 4000);
     for (let i = 0; i < 12; i++) await inPage({ do: 'click', at: '#go' });
-    ok('the game works', (await inPage({ do: 'look', at: 'h1' })) === 'Unstoppable!', await inPage({ do: 'look', at: 'h1' }));
+    ok(
+      'the game works',
+      (await inPage({ do: 'look', at: 'h1' })) === 'Unstoppable!',
+      await inPage({ do: 'look', at: 'h1' }),
+    );
     ok('no mistakes were seen', !trouble, trouble);
   },
   async python() {
@@ -299,7 +316,10 @@ const TESTS = {
     ok('slow motion knows the answer', !$('#film').hidden && film.f.out.includes('Hi Mia'), film.f);
     film.go(1);
     ok('shows the value', $('.film-vars').textContent.includes('Mia'), $('.film-vars').textContent);
-    ok('the little one walks along', $('.lens').style.transform.includes(`${(filmLine - 1) * ed.lh}px`), [filmLine, $('.lens').style.transform]);
+    ok('the little one walks along', $('.lens').style.transform.includes(`${(filmLine - 1) * ed.lh}px`), [
+      filmLine,
+      $('.lens').style.transform,
+    ]);
     film.go(99);
     ok('the end', $('.film-say').textContent.includes('The end'));
     put_('while True:\n    pass');
@@ -313,12 +333,17 @@ const TESTS = {
     put_('for i in range(3):\n    print(i)\n');
     await go();
     ok('digits', await until(() => $('.con').textContent.includes('0\n1\n2')), $('.con').textContent);
-    put_('import random\ntotal = 0\nfor i in range(3):\n    hit = random.randint(1, 50)\n    total += hit\n    print(hit)\nprint(total)');
+    put_(
+      'import random\ntotal = 0\nfor i in range(3):\n    hit = random.randint(1, 50)\n    total += hit\n    print(hit)\nprint(total)',
+    );
     await go();
     ok('the little one knows what really happened', await until(() => HAPPENED, 4000), HAPPENED);
     const said = $('.con').textContent.match(/^\d+$/gm) || [];
     ok('and it is the same run', valuesOf(4) === `hit was ${said.slice(0, 3).join(', ')}`, [valuesOf(4), said]);
-    ok('loops count', valuesOf(3) === 'i was 0, 1, 2' && valuesOf(6) === 'happened 3 times', [valuesOf(3), valuesOf(6)]);
+    ok('loops count', valuesOf(3) === 'i was 0, 1, 2' && valuesOf(6) === 'happened 3 times', [
+      valuesOf(3),
+      valuesOf(6),
+    ]);
     ed.goto(4, 0);
     ok('it says so next to the line', $('.lens').textContent.includes('hit was'), $('.lens').textContent);
     await slow();
@@ -463,6 +488,13 @@ const TESTS = {
         }
     ok(n + ' web exercises really work', !bad.length, bad);
     lesson('py.for');
+    ok(
+      'knows what is missing',
+      stillMissing('.row { display: flex; gap: 9px; }', '.row { display: flex; }') === 'Still missing: `gap`.' &&
+        /numbers/.test(stillMissing('h1 { font-size: 30px; }', 'h1 { font-size: 20px; }')) &&
+        stillMissing('print(x)', 'print(x)') === '',
+      stillMissing('.row { display: flex; gap: 9px; }', '.row { display: flex; }'),
+    );
     ok('a lesson opens', !sheet.hidden && $('.les h1').textContent.includes('for'));
     ok(
       'its example ran',
@@ -656,9 +688,17 @@ const TESTS = {
     ok('typed over', ed.v === 'print("hi")\nfor i in range(3):\n    print(i)' && !ed.ghost, ed.v);
     clickText('Check me', cards.quest);
     ok('and on', await until(() => S.made[0].i === 2, 5000));
-    A_.value = 'what is a loop?';
+    A_.value = 'what does range do?';
     $('#ask').requestSubmit();
-    ok('Aran-1 answers', await until(() => has_('Think about') && has_('quick')), $('#cards').textContent);
+    ok(
+      'the checked fact comes first',
+      $('.sure') &&
+        $('.sure').textContent.includes('before every round') === false &&
+        $('.sure').textContent.length > 20,
+      $('#cards').textContent,
+    );
+    ok('says that it is waking up', await until(() => has_('I am waking up'), 2000), $('#cards').textContent);
+    ok('Aran-1 answers', await until(() => has_('Think about')), $('#cards').textContent);
     ok('code words look like code', $('.card .ai code.in') && $('.card .ai code.in').textContent === 'range');
     ok(
       'an answer can never become part of the app',
@@ -673,7 +713,7 @@ const TESTS = {
     clickText('Show me the fix');
     ok('the fix', await until(() => has_('It works because')));
     clickText('Put it in');
-    ok('goes in on a new line', /print\("answer"\)/.test(ed.v) && ed.v.startsWith('x = 1'), ed.v);
+    ok('goes to the right line', ed.v === 'x = 1\nprint("answer")', ed.v);
     ok('help is remembered', M.open && M.open.helped === true, M.open);
     await fresh('k.html');
     await keys(
