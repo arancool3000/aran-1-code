@@ -597,6 +597,10 @@ class S(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 64
 
+    def handle_error(s, request, address):
+        if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):  # a page that closes early is nothing to worry about
+            super().handle_error(request, address)
+
 
 if __name__ == '__main__':
     srv = S(('127.0.0.1', int(os.environ.get('ARAN_CODE_PORT', '0'))), H)
